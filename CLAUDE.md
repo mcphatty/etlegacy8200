@@ -73,6 +73,12 @@ cmake -S . -B build-win-x64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/Toolchain-cros
 - A self-built engine with `MODNAME=<ours>` treats our mod as the default mod
   and hides stock behavior. Test with official binaries or an engine built with
   `MODNAME=legacy`.
+- **Local test client:** `./setup_client.sh` installs the newest official ET:L
+  release into `client/` (gitignored). Paks need `--accept-eula`, which is the
+  user's decision, never pass it on your own. `./install_mod.sh` copies
+  `build/etl8200/` into it after each build. Start with
+  `client/run.sh +set fs_game etl8200 +devmap oasis` (own homepath `client/home/`).
+  See docs/modding/running-and-testing.md.
 - There are no unit tests. Verification means: no **new** compiler warnings on
   the Linux and MinGW cross builds, plus in-game testing
   (docs/modding/running-and-testing.md). Baseline: the Linux Debug build with

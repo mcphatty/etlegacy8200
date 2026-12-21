@@ -3,6 +3,7 @@
 #
 /legacy
 /build*/
+/client/
 /project
 /obj
 /doc
@@ -22,6 +23,8 @@ etmain/ui/git_version.h
 *.sh
 !/misc/*.sh
 !/release.sh
+!/setup_client.sh
+!/install_mod.sh
 /.directory
 *.kdev4
 

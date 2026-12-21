@@ -21,8 +21,9 @@ v2.86.2 (`git describe`: `v2.86.2-216-g4437e19`). Consequences:
 
 - `etmain/pak0.pk3` (+ `pak1`, `pak2`) from ET 2.60b is required, in the
   basepath **or** the homepath, not both ("duplicate official pak").
-  `./easybuild.sh download` fetches them into `~/.etlegacy/etmain`. An
-  official ET:L install contains them too.
+  They are **not** part of the official ET:L archives (EULA). `setup_client.sh`
+  (below) or `./easybuild.sh download` (into `~/.etlegacy/etmain`) fetch them
+  from the ET:L mirror.
 - `fs_homepath` must differ from `fs_basepath` (the client refuses otherwise),
   and should not be shared with vanilla ET.
 - The client extracts cgame/ui to `homepath/<mod>/`. **Stale libs there** cause
@@ -38,25 +39,41 @@ v2.86.2 (`git describe`: `v2.86.2-216-g4437e19`). Consequences:
 `cmake/ETLVersion.cmake`). An `etl` built with `-DMODNAME=<ours>` treats our
 mod as the default mod (demo tools, translations, containers, ui fallback),
 which **hides** stock behavior. So:
-- Mod builds use `-DMODNAME=<modname>` with `BUILD_CLIENT=OFF BUILD_SERVER=OFF`.
+- Mod builds use the default `MODNAME` (`etl8200`) with `BUILD_CLIENT=OFF BUILD_SERVER=OFF`.
 - If you build the engine yourself for debugging, build it in a **separate
-  build dir with `MODNAME=legacy`** (the default), or use the official
-  binaries.
+  build dir with `-DMODNAME=legacy -DBUILD_MOD=OFF`** (engine only), or use
+  the official binaries (`setup_client.sh`).
 
-## Dev loop (Linux)
+## Dev loop (Linux): test client in `client/`
+
+Two scripts in the repo root handle the local test setup (Linux x86_64 only):
+
+| Script | What it does |
+|---|---|
+| `./setup_client.sh [--accept-eula] [--force]` | Installs the **newest official ET:L release** into `client/` (gitignored). It finds the newest `etlegacy-v*-x86_64.tar.gz` on <https://www.etlegacy.com/download>, verifies the SHA-256 listed there, and unpacks it. It downloads `pak0-2.pk3` from the ET:L mirror only after the ET EULA is accepted (prompt or `--accept-eula`). It writes the launchers `client/run.sh` (client, homepath `client/home/`) and `client/run_server.sh` (dedicated server, homepath `client/home-server/`), so `~/.etlegacy` stays untouched. Run it again to update to a newer ET:L release: it skips the download if the version (`client/.etl_version`) is current, unless `--force` is given. |
+| `./install_mod.sh [build-dir]` | Copies `<MODNAME>_<version>.pk3`, `qagame.mp.x86_64.so` and `tvgame.mp.x86_64.so` from `build/<MODNAME>/` (default `./build`, as used by `easybuild.sh`) into `client/<MODNAME>/`. It removes the previous mod version and stale extracted cgame/ui from the homepaths. `MODNAME` comes from `CMakeLists.txt`. |
 
 ```sh
-# 1. build mod (see building.md); outputs in build/<modname>/
-# 2. install into an ET:L basepath (official install or own engine build dir)
-ETL=~/etlegacy          # basepath with etl, etlded, renderer libs
-mkdir -p $ETL/<modname>
-cp build/<modname>/<modname>_*.pk3 build/<modname>/qagame.mp.x86_64.so $ETL/<modname>/
-# 3a. listen server (quick, but bypasses pure checks)
-$ETL/etl +set fs_game <modname> +set developer 1 +devmap oasis
-# 3b. dedicated server + client (realistic)
-$ETL/etlded +set fs_game <modname> +set sv_pure 1 +set g_gametype 2 +map oasis
-$ETL/etl +set fs_game <modname> +connect localhost
+./setup_client.sh                       # once (and for ET:L updates)
+./easybuild.sh build -64 -mod -ninja    # build the mod, see building.md
+./install_mod.sh                        # after every build
+# listen server (quick, but bypasses pure checks)
+client/run.sh +set fs_game etl8200 +set developer 1 +devmap oasis
+# dedicated server + client (realistic: pure checks, downloads)
+client/run_server.sh +set fs_game etl8200 +set sv_pure 1 +set g_gametype 2 +map oasis
+client/run.sh +set fs_game etl8200 +connect localhost
 ```
+
+Quick check that client detection works: the main menu shows a **"DEVELOPMENT
+BUILD"** banner. The mod only adds it when it recognizes an ET:L client and
+was built after a release tag. In the console, `/mod_version` shows our
+version.
+
+Notes:
+- The mod built on this dev machine needs glibc 2.43. That works here, but
+  for other machines use the Docker build ([building.md](building.md)).
+- Only the 64-bit Linux mod is used. 32-bit or Windows tests need their own
+  client.
 
 - Release builds of the client always (re)extract cgame/ui from the pk3. Rebuild
   the pk3 (the default target does) and restart the client.
