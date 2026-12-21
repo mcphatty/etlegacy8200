@@ -209,6 +209,7 @@ include_directories(${CMAKE_CURRENT_BINARY_DIR}/include) # version_generated.h
 
 target_compile_definitions(shared_libraries INTERFACE MODNAME="${MODNAME}")
 target_compile_definitions(shared_libraries INTERFACE MODURL="${MODURL}")
+target_compile_definitions(shared_libraries INTERFACE MODVERSION="${MODVERSION}")
 
 # if(DEFINED ENV{CI_ETL_UID})
 	# set(ETL_UID $ENV{CI_ETL_UID})

@@ -39,8 +39,10 @@ include(cmake/ETLFunctions.cmake)
 # General
 #-----------------------------------------------------------------
 
-set(MODNAME "legacy" CACHE STRING "Default mod name")
-set(MODURL "www.etlegacy.com" CACHE STRING "Default mod URL")
+set(MODNAME "etl8200" CACHE STRING "Default mod name")
+set(MODURL "https://github.com/mcphatty/etlegacy8200" CACHE STRING "Default mod URL")
+# our own mod version, independent of the ET: Legacy version in VERSION.txt
+set(MODVERSION "0.1.0")
 
 #-----------------------------------------------------------------
 # Options

@@ -11,7 +11,7 @@
 :: variables
 SET game_homepath=%USERPROFILE%\Documents\ETLegacy
 SET game_basepath=%USERPROFILE%\Documents\ETLegacy-Build
-SET modname=legacy
+SET modname=etl8200
 SET build_type=Release
 SET batloc=%~dp0
 SET "batloc=%batloc:\=/%"
@@ -206,7 +206,7 @@ GOTO:EOF
 	CALL:CLEANPATH "!game_basepath!\%modname%\" "*.pk3 *.dll *.dat"
 	CALL:CLEANPATH "!game_homepath!\%modname%\" "*.pk3 *.dll *.dat"
 	CALL:COPYFROMPATH "%cd%\" "et*.exe renderer_opengl*.dll" "!game_basepath!\"
-	CALL:COPYFROMPATH "%cd%\legacy\" "*.pk3 qagame*.dll *.dat" "!game_basepath!\%modname%\"
+	CALL:COPYFROMPATH "%cd%\%modname%\" "*.pk3 qagame*.dll *.dat" "!game_basepath!\%modname%\"
 	CD !batloc!
 	CALL:COPYFROMPATH "%cd%\misc\etmain\" "*" "!game_basepath!\etmain\"
 	CALL:COPYFROMPATH "%cd%\misc\" "description.txt" "!game_basepath!\%modname%\"

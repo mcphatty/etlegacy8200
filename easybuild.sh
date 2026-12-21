@@ -594,8 +594,8 @@ generate_configuration() {
         INSTALL_OMNIBOT=0
     fi
 
-    MODNAME=${MODNAME:-legacy}
-    MODURL=${MODURL:-www.etlegacy.com}
+    MODNAME=${MODNAME:-etl8200}
+    MODURL=${MODURL:-https://github.com/mcphatty/etlegacy8200}
 
     einfo "Configuring ET: Legacy..."
     cmake_args+=(
