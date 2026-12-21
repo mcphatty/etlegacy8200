@@ -54,8 +54,8 @@ Consequences:
 
 ## Recommended first steps
 
-1. ~~Add the `upstream` remote and fetch tags~~ (done 2026-12-21 in the main
-   working copy; repeat in every new clone, [building.md](building.md)).
+1. ~~Add the `upstream` remote, fetch the tags and push them to `origin`~~
+   (done 2026-12-21, [building.md](building.md)).
 2. ~~Minimal rename (`etl8200`) and own `MODVERSION`~~ (done 2026-12-21).
    Still to do: the branding step (menus, loading screen, banners) per
    [policy-and-identity.md](policy-and-identity.md).
@@ -88,7 +88,8 @@ button. The button only updates the branch and does **not** transfer tags. The
 build needs the ET:L tags for its version string
 ([building.md](building.md#etl-version-string-needs-the-upstream-git-tags)).
 
-One-time setup per clone (a fresh clone of `origin` has no upstream tags):
+One-time setup per clone (only needed for syncing; the existing ET:L tags
+already come with a clone of `origin`):
 
 ```sh
 git remote add upstream https://github.com/etlegacy/etlegacy.git
@@ -118,7 +119,6 @@ git describe --abbrev=7                        # check: v2.x.y-N-g<hash>, not mi
   back: `grep -n 'MODNAME\|modname=' CMakeLists.txt easybuild.sh easybuild.bat`.
 - **After the merge:** do a clean mod build (see [building.md](building.md)).
   Check the pk3 name (`etl8200_<MODVERSION>.pk3`) and that cmake does not print
-  "Not using source from git repo". Then push to `origin`.
-- **Tags in our repo (optional):** `git push origin --tags` copies the ET:L
-  tags into our GitHub repo, so new clones get them without the upstream
-  remote. Repeat it after each upstream release.
+  "Not using source from git repo". Then push to `origin` **including the new
+  tags**: `git push origin master --tags`. That way new ET:L release tags also
+  reach our repo and clones of it. GitHub's sync button does not transfer them.

@@ -60,18 +60,21 @@ There are two versions:
 ### ET:L version string: needs the upstream git tags
 
 `cmake/ETLVersion.cmake` derives the ET:L version from `git describe`, so it
-needs the **upstream tags** in the clone. They are not in `origin`. Every new
-clone, and later CI, must fetch them:
+needs the **ET:L tags** in the clone. Since 2026-12-21 they are pushed to our
+repo (`origin`), so a normal `git clone` has them. Not included: shallow
+clones (`--depth`, the default of `actions/checkout`, which needs
+`fetch-depth: 0`) and `--no-tags`. Check with:
 
 ```sh
-git remote add upstream https://github.com/etlegacy/etlegacy.git
-git fetch upstream --tags
 git describe --abbrev=7     # expect e.g. v2.86.2-216-g4437e19
 ```
 
-(Done in the main working copy on 2026-12-21.) Alternatively export
-`CI_ETL_DESCRIBE`/`CI_ETL_TAG` (e.g. `v2.86.2-216-g4437e19` / `v2.86.2`) before
-running cmake.
+If it fails, fetch them from upstream:
+`git remote add upstream https://github.com/etlegacy/etlegacy.git && git fetch upstream --tags`.
+Alternatively export `CI_ETL_DESCRIBE`/`CI_ETL_TAG` (e.g.
+`v2.86.2-216-g4437e19` / `v2.86.2`) before running cmake. New ET:L release
+tags only reach `origin` when we push them (see the sync workflow in
+[overview.md](overview.md#sync-workflow-pull-in-upstream-changes)).
 
 **Without tags the build silently falls back** to `VERSION.txt`:
 `ETLEGACY_VERSION = "2.86-dirty"` (cmake prints "Not using source from git

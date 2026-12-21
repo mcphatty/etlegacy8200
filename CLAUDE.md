@@ -61,11 +61,12 @@ cmake -S . -B build-win-x64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/Toolchain-cros
   version (`ETLEGACY_VERSION`), which stays the engine/API level for
   compatibility checks.
 - **The build needs the upstream git tags** for the ET:L version
-  (`git describe` → `v2.86.2-216-g...`). They are fetched in this working copy
-  (remote `upstream`), but every new clone needs
-  `git remote add upstream https://github.com/etlegacy/etlegacy.git && git fetch upstream --tags`.
-  Without them cmake silently falls back to `2.86-dirty`, which breaks ET:L
-  client detection in cgame/ui (see docs/modding/building.md).
+  (`git describe` → `v2.86.2-216-g...`). They are pushed to `origin`
+  (2026-12-21), so normal clones get them. Shallow clones (`--depth`) or
+  `--no-tags` do not. After each upstream release, fetch and push the new tags
+  again (sync workflow). Without tags cmake silently falls back to
+  `2.86-dirty`, which breaks ET:L client detection in cgame/ui (see
+  docs/modding/building.md).
 - **Syncing with upstream:** locally via `git fetch upstream --tags` +
   `git merge` (never GitHub's "Sync fork" button, which drops tags; never
   rebase `master`). See "Sync workflow" in docs/modding/overview.md.
