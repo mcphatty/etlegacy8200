@@ -250,8 +250,8 @@ misc/build-mod-release.sh      # needs Docker and the ET:L git tags; result in d
 | Output (`dist/`) | Content |
 |---|---|
 | `etl8200_<ver>.pk3` | client part for **all** clients: `etmain/` + cgame/ui for Linux x86_64 + i386 and Windows x64 + x86 + `platforms.manifest` |
-| `etl8200-<ver>-linux-server.tar.gz` | `etl8200/` with the pk3 + `qagame`/`tvgame` `.so` (x86_64 + i386) |
-| `etl8200-<ver>-windows-server.zip` | `etl8200/` with the pk3 + `qagame`/`tvgame` `.dll` (x64 + x86) |
+| `etl8200-<ver>-linux-server.tar.gz` | `etl8200/` with the pk3 + `qagame`/`tvgame` `.so` (x86_64 + i386) + server extras (below) |
+| `etl8200-<ver>-windows-server.zip` | `etl8200/` with the pk3 + `qagame`/`tvgame` `.dll` (x64 + x86) + server extras (below) |
 | `SHA256SUMS` | checksums |
 
 How it works:
@@ -267,6 +267,22 @@ How it works:
   2. Checks.
   3. Merge into the lnx64 pk3 (`zip -j`).
   4. Server packages.
+- **Server extras** (same in both packages; package contents and server setup in
+  [running-and-testing.md](running-and-testing.md#setting-up-a-server-linux)):
+  - Our files from `misc/etl8200/`: `etl8200_server.cfg`, `etl8200.cfg`,
+    `description.txt`. Plus `COPYING.txt` and a generated `README.txt`.
+  - Downloaded by the `lnx64` build with `-DINSTALL_EXTRA=ON`
+    (`cmake/ETLInstall{OmniBot,GeoIP,WolfAdmin}.cmake`, from
+    `mirror.etlegacy.com`, as in the official packages; no checksum check):
+    - Omni-bot: one archive with the bot libraries of all platforms; the
+      Windows archive is identical.
+    - WolfAdmin: `luascripts/`, `lualibs/`, `*.toml`.
+    - `GeoIP.dat`.
+  - WolfAdmin is **patched in the package**. It takes its ET:L code paths
+    (database creation, pm, say, stats, shuffle, admin) only for
+    `fs_game == "legacy"`. The script replaces these 15 comparisons in 7 files
+    with our mod name and writes `luascripts/wolfadmin/MODIFIED.txt` (GPL
+    change notice). It aborts if the comparisons are no longer found.
 - **Checks:** all expected files exist, the merged pk3 contains all 8 client
   libraries plus the manifest, and **no Windows DLL depends on MinGW runtime
   DLLs**.
@@ -284,13 +300,36 @@ Gotchas found while setting it up:
   SQLite (`libs/sqlite3`, upstream code, i386 only). Not fixed. If a hardened
   32-bit server refuses to load `qagame.mp.i386.so`, look here.
 - Not built: macOS (needs a Mac or a macOS CI runner), Linux aarch64, Android.
+- **LuaSQL bug (fixed in `vendor/luasql/ls_sqlite3.c`):**
+  - **Symptom:** WolfAdmin failed on every connect (`no such table`,
+    `attempt to concatenate a nil value`) and stored no players.
+  - **Cause:** LuaSQL 2.8.1, which upstream bundles since after 2.86.2 (commit
+    `4ff6d9383`), returns an empty table instead of `nil` from
+    `cur:fetch({}, "a")` for an empty `SELECT`. `conn_execute` already steps
+    once (`SQLITE_DONE`), then the first fetch reads a non-existent row.
+  - **Not ours:** the bug is in LuaSQL 2.8.1 and its master too. The official
+    legacy mod (2.86.2) still has the older LuaSQL and works; it will be hit
+    with the next ET:L release.
+  - **Fix:** on the first fetch, `!sqlite3_stmt_busy(vm)` → `finalize` (= `nil`).
+  - **To do:** report or PR it upstream (ET:L and lunarmodules/luasql). Keep
+    the fix when syncing with upstream until they have one.
+- **Licenses of the extras** (`README.txt` names them):
+  - WolfAdmin is GPLv3.
+  - Omni-bot: no license file in the archive (open source, not verified).
+  - `GeoIP.dat`: "GeoLite2 Country 20211019" by MaxMind. Their license
+    requires attribution; redistribution terms are not verified.
+  - The official ET:L packages ship the same files. **Open question before a
+    public release.**
 - **Tested (2026-12-22):** the Linux x86_64 server package in the local test
   client (`tar xzf dist/etl8200-<ver>-linux-server.tar.gz -C client/`).
-  A headless dedicated server (pure, oasis) loads the release qagame and
-  offers the merged pk3. `mod_version` 0.1.0, `g_oss` 263 (= Linux and
-  Windows, 32 + 64 bit). With `developer 1` it prints the same errors and
-  warnings as the official legacy mod, except the missing `GeoIP.dat`
-  (optional country flags, not packaged yet).
+  - A headless dedicated server (pure, oasis) loads the release qagame and
+    offers the merged pk3. `mod_version` 0.1.0, `g_oss` 263 (= Linux and
+    Windows, 32 + 64 bit).
+  - With `developer 1` it prints the same errors and warnings as the official
+    legacy mod.
+  - With the packaged configs: GeoIP, Omni-bot (bots join), WolfAdmin
+    (database, players) work without Lua errors (see
+    [running-and-testing.md](running-and-testing.md#setting-up-a-server-linux)).
 - **Not yet tested:** the Windows DLLs, the i386 libraries, the client side of
   the merged pk3, and a mixed Windows/Linux game.
 

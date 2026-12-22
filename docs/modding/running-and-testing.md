@@ -203,25 +203,85 @@ explicitly confirmed yet.
 - [ ] Demo recording/playback, ETTV (tvgame) if used
 - [ ] Omni-bot game, if bots are supported
 
-## Server installation layout (what we ship)
+## Setting up a server (Linux)
 
-```
-<basepath>/
-  etmain/  pak0-2.pk3 (admin supplies), server cfgs, maps
-  <modname>/
-    <modname>_<ver>.pk3          # etmain content + cgame/ui for all platforms + platforms.manifest
-    [<texturepack>.pk3]          # only if mandatory (option B in assets-and-textures.md)
-    qagame.mp.x86_64.so | qagame_mp_x64.dll | ...   (server OS only, loose)
-    tvgame.*                     # if ETTV is used
-    omni-bot/  luascripts/  lualibs/  GeoIP.dat  description.txt   (optional)
-```
+Deliverable: `dist/etl8200-<ver>-linux-server.tar.gz` from
+`misc/build-mod-release.sh` (Windows: `…-windows-server.zip`, same layout).
+Clients need nothing but the official ET:L. They download the pk3 when they
+connect.
 
-Start: `etlded +set fs_game <modname> +exec server.cfg +map <map>`.
-Clients switch `fs_game` automatically when they connect.
+**What the package contains** (`etl8200/`):
 
-HTTP downloads: `sv_wwwDownload 1`, `sv_wwwBaseURL "https://host/path"`. The
-web root must mirror `<modname>/<file>.pk3` (and `etmain/` for maps).
-Optional: `sv_wwwDlDisconnected 1`.
+| File | Purpose |
+|---|---|
+| `etl8200_<ver>.pk3` | client part, downloaded by players (cgame/ui for Linux + Windows, 32 + 64 bit) |
+| `qagame.mp.{x86_64,i386}.so`, `tvgame.*` | server game libraries (loose, never in a pk3) |
+| `etl8200_server.cfg` | server config sample (from upstream `etl_server.cfg`): hostname, passwords, network, downloads, map rotation. Executes `etl8200.cfg`. |
+| `etl8200.cfg` | mod config sample (from upstream `legacy.cfg`): gameplay, votes, XP save, Lua (`lua_modules` = WolfAdmin), Omni-bot (`omnibot_path "./etl8200/omni-bot"`) |
+| `description.txt` | text in the client's mods menu |
+| `omni-bot/` | Omni-bot 0.93: bot libraries for all platforms + navigation/scripts |
+| `luascripts/wolfadmin/`, `lualibs/`, `*.toml` | WolfAdmin 1.2.1 (Lua admin suite), patched to recognize `etl8200` (`MODIFIED.txt`) |
+| `GeoIP.dat` | country flags (GeoLite2 Country data by MaxMind) |
+| `README.txt`, `COPYING.txt` | install hints, third-party components, GPL |
+
+The repo sources of our files are in `misc/etl8200/`. The extras are
+downloaded by the build from `mirror.etlegacy.com` (see building.md).
+
+**Steps:**
+
+1. **Machine:** Linux x86_64 (glibc ≥ 2.28), UDP port 27960 open, a separate
+   user (not root).
+2. **ET:L:** download the official Linux archive (`etlegacy-v<ver>-x86_64.tar.gz`,
+   <https://www.etlegacy.com/download>) and unpack it, e.g. to
+   `~/etlegacy`.
+3. **Game data:** put `pak0.pk3`, `pak1.pk3` and `pak2.pk3` into `etmain/`.
+   They fall under the ET EULA. Source: `https://mirror.etlegacy.com/etmain/pakN.pk3`,
+   or the test client's `client/etmain/`.
+4. **Mod:** `tar xzf etl8200-<ver>-linux-server.tar.gz -C ~/etlegacy/`. Only
+   this one pk3 may be in `etl8200/`: every pk3 in the mod dir is a mandatory
+   download for players.
+5. **Config:** edit `etl8200/etl8200_server.cfg`:
+   - `sv_hostname`, `sv_maxclients`
+   - **`rconpassword`, `refereePassword`**
+   - the map rotation (`exec …cycle.cfg` at the end; map vote by default; the
+     cycle files come from the ET:L install's `etmain/`)
+   - recommended: HTTP downloads (`sv_wwwDownload 1`,
+     `sv_wwwBaseURL "https://host/path"`). The web server must serve
+     `etl8200/etl8200_<ver>.pk3` under that URL (and `etmain/` for custom
+     maps). Without it, UDP downloads run at ~100 KB/s, so ~4 min for 23 MB.
+
+   Mod/gameplay settings are in `etl8200/etl8200.cfg`. WolfAdmin settings are
+   in the `*.toml` files. Its database `wolfadmin.db` is created on the
+   first start in the server's homepath (`~/.etlegacy/etl8200/`).
+6. **Start** from the ET:L folder (the relative `omnibot_path` depends on it):
+   ```sh
+   cd ~/etlegacy && ./etlded.x86_64 +set fs_game etl8200 +exec etl8200_server.cfg
+   ```
+   The config sets `dedicated 2` (public: heartbeats to the master servers)
+   and `sv_advert 3` (also statistics to Trackbase). For a private or LAN
+   server, set `dedicated 1` and `sv_advert 0`. For permanent operation use
+   `screen`/`tmux`, or a systemd service (template:
+   `misc/etlegacy.service.in`; adjust `fs_game`, paths and `+exec`).
+7. **Check:** the server shows up in the ET:L server browser (32 and 64 bit
+   clients, `g_oss` 263). `/connect <ip>` downloads the pk3. In the server
+   console: `status`, `mod_version` (our version), `lua_status` (WolfAdmin
+   loaded). Bots: `bot addbot axis` / `bot addbot allies` (Omni-bot command;
+   bot count and balancing via Omni-bot cvars/WolfAdmin).
+8. **Mod update:** stop the server, replace the `etl8200/` contents (keep your
+   edited `*.cfg`/`*.toml`), start again. Players download the new pk3 on
+   their next connect.
+
+Verified on 2026-12-22 (headless, test client, LAN mode with a copy of the
+config, `dedicated 1`, `sv_advert 0`):
+- both configs are executed;
+- GeoIP is enabled;
+- Omni-bot loads and bots join and spawn;
+- WolfAdmin creates its database on the first start and stores the players (bots);
+- on a second start returning players are recognized;
+- no Lua errors.
+
+This needed two fixes: the WolfAdmin `fs_game` patch and the LuaSQL fix in
+`vendor/luasql/ls_sqlite3.c` (see building.md).
 
 ## Server config essentials
 

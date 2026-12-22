@@ -68,7 +68,11 @@ Consequences:
    GitHub Actions workflow (plus a macOS job).
 4. Wire up `trap_DemoTools_Legacy` in `CG_SetupExtensions` (needed for demo
    tools under a non-`legacy` name).
-5. Gameplay work. Use cvars for tunables, `bg_*` for predicted logic, and keep
+5. Report the LuaSQL 2.8.1 empty-result bug upstream (ET:L and
+   lunarmodules/luasql). Our fix is in `vendor/luasql/ls_sqlite3.c`; details in
+   [building.md](building.md#release-build-for-linux--windows-one-command-one-container).
+   Before a public release, clarify the licenses of Omni-bot and GeoIP.dat.
+6. Gameplay work. Use cvars for tunables, `bg_*` for predicted logic, and keep
    Omni-bot and Lua in sync.
 
 ## Upstream relationship
@@ -117,8 +121,9 @@ git describe --abbrev=7                        # check: v2.x.y-N-g<hash>, not mi
 - **Expected conflicts** are in files we changed on purpose: `MODNAME`/`MODURL`/
   `MODVERSION` in `CMakeLists.txt`, the pk3 name in `cmake/ETLBuildMod.cmake`,
   `MODVERSION` in `cmake/ETLVersion.cmake`, the defaults in `easybuild.sh`/
-  `easybuild.bat`, `mod_version` in `src/game/g_cvars.c`, plus any gameplay
-  code we touched. Keep our values. Check afterwards that `legacy` has not come
+  `easybuild.bat`, `mod_version` in `src/game/g_cvars.c`, the LuaSQL fix in
+  `vendor/luasql/ls_sqlite3.c` (drop it once upstream has a fix), plus any
+  gameplay code we touched. Keep our values. Check afterwards that `legacy` has not come
   back: `grep -n 'MODNAME\|modname=' CMakeLists.txt easybuild.sh easybuild.bat`.
 - **After the merge:** do a clean mod build (see [building.md](building.md)).
   Check the pk3 name (`etl8200_<MODVERSION>.pk3`) and that cmake does not print

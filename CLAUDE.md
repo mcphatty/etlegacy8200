@@ -69,6 +69,8 @@ misc/build-mod-release.sh
   again (sync workflow). Without tags cmake silently falls back to
   `2.86-dirty`, which breaks ET:L client detection in cgame/ui (see
   docs/modding/building.md).
+- **Our changes outside the mod dirs:** `vendor/luasql/ls_sqlite3.c` (LuaSQL
+  2.8.1 empty-result fix, see building.md). Keep it on upstream merges.
 - **Syncing with upstream:** locally via `git fetch upstream --tags` +
   `git merge` (never GitHub's "Sync fork" button, which drops tags; never
   rebase `master`). See "Sync workflow" in docs/modding/overview.md.
@@ -120,6 +122,8 @@ misc/build-mod-release.sh
 | Lua hooks | `src/game/g_lua.c` |
 | Mod pk3 build | `cmake/ETLBuildMod.cmake` (packs `etmain/` + cgame/ui) |
 | Mod identity | `MODNAME`/`MODURL` in `CMakeLists.txt`, checklist in policy-and-identity.md |
+| Server package files | `misc/etl8200/` (server/mod configs, description.txt); extras (Omni-bot, WolfAdmin, GeoIP) are downloaded by `misc/build-mod-release.sh` |
+| Server setup guide | `docs/modding/running-and-testing.md` ("Setting up a server") |
 
 ## Keep the docs current
 
