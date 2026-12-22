@@ -137,9 +137,10 @@
 	       uiScript clearPID ;
 	       uiScript applyProfile ;
 	       execwolfconfig 1 ;
+	       uiScript clearPID ;
+	       uiScript profileRestart ;
 	       uiScript systemCvarsApply ;
 	       uiScript profileCvarsApply ;
 	       setcvar ui_showtooltips 1 ;
-	       uiScript loadCachedServers ;
-	       exec vid_restart ; )
+	       uiScript loadCachedServers ; )
 }

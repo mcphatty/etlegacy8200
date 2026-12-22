@@ -5839,6 +5839,8 @@ void UI_RunMenuScript(char **args)
 			fileHandle_t f;
 			char         buff[MAX_CVAR_VALUE_STRING];
 
+			trap_Cvar_Update(&ui_profile);   // etl8200: the click on CREATE also ends the text input, the name is new in this frame
+
 			Q_strncpyz(buff, ui_profile.string, sizeof(buff));
 			Q_CleanStr(buff);
 			Q_CleanDirName(buff);
@@ -6380,6 +6382,31 @@ void UI_RunMenuScript(char **args)
 			trap_Cvar_Set("r_ext_multisample", va("%i", ui_r_ext_multisample));
 			trap_Cvar_Set("r_texturemode", ui_r_texturemode);
 			trap_Cvar_Set("r_ignorehwgamma", va("%i", ui_r_ignorehwgamma));
+		}
+		else if (Q_stricmp(name, "profileRestart") == 0)   // etl8200
+		{
+			// vid_restart closes and reopens the window, which can lose the focus to another program
+			// => only do it if the window or the language changes, everything else is applied on the next map load
+			// (runs after the current script, but has to be called before systemCvarsApply sets the new values)
+			char     cl_lang[MAX_CVAR_VALUE_STRING], ui_cl_lang[MAX_CVAR_VALUE_STRING];
+			int      ui_r_fullscreen = 0;
+			qboolean restartVideo;
+
+			if ((int)(trap_Cvar_VariableValue("ui_r_windowmode")) != 2)
+			{
+				ui_r_fullscreen = !!(int)(trap_Cvar_VariableValue("ui_r_fullscreen"));
+			}
+
+			trap_Cvar_VariableStringBuffer("cl_lang", cl_lang, sizeof(cl_lang));
+			trap_Cvar_VariableStringBuffer("ui_cl_lang", ui_cl_lang, sizeof(ui_cl_lang));
+
+			restartVideo = Q_stricmp(cl_lang, ui_cl_lang) ||
+			               trap_Cvar_VariableValue("r_mode") != trap_Cvar_VariableValue("ui_r_mode") ||
+			               trap_Cvar_VariableValue("r_fullscreen") != ui_r_fullscreen ||
+			               trap_Cvar_VariableValue("r_noborder") != trap_Cvar_VariableValue("ui_r_noborder") ||
+			               trap_Cvar_VariableValue("r_centerwindow") != trap_Cvar_VariableValue("ui_r_centerwindow");
+
+			trap_Cmd_ExecuteText(EXEC_APPEND, restartVideo ? "vid_restart\n" : "ui_restart\n");
 		}
 		else if (Q_stricmp(name, "profileCvarsGet") == 0)
 		{
