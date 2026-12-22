@@ -4,6 +4,7 @@
 /legacy
 /build*/
 /client/
+/dist/
 /project
 /obj
 /doc
