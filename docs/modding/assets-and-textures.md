@@ -116,6 +116,146 @@ longer than 63 chars get truncated), `MAX_DRAWIMAGES` 2048, `MAX_SHADERS`
   `.dat` + TGA pages (`r_saveFontData 1`).
 - Video: `.roq`, plus `.ogv` via Theora on ET:L.
 
+## The christmas vibe (`g_christmasVibe`)
+
+One server cvar switches all christmas content (user decision 2026-12-22):
+caps, snow, presents (dynamite) and candy canes (landmines). Default 1,
+`CVAR_ARCHIVE`, set in `misc/etl8200/etl8200.cfg`, changes are announced and
+apply live. It replaced the earlier `g_christmasCaps` and `g_snow`.
+- Sent to the clients as key `xv` in `CS_MODINFO` (`G_UpdateCvars`,
+  `src/game/g_cvars.c`), a missing key means off. `CG_ParseModInfo` calls
+  `CG_SetChristmasVibe` (`src/cgame/cg_christmas.c`), which stores
+  `cgs.christmasVibe`, swaps the weapon models and updates the weather.
+- New christmas content should check `cgs.christmasVibe` or be switched there.
+- The bloody "8200" in the main menu is mod branding and not part of it.
+
+### Example: christmas caps instead of helmets (2026-12-22)
+
+The first visible change of the mod, and a template for own models:
+- **Model and textures are generated** by `misc/assets/santa_hat.py`
+  (own work, no stock content) into `etmain/models/etl8200/`:
+  - `santahat.md3` (allies, blue with white stars like the US flag) and
+    `santahat_axis.md3` (axis, dark red with black crosses): same
+    shape, 4 surfaces (dome, tail, fur band, pom-pom), ~2200 triangles.
+    Shape (chosen 2026-12-22 from rendered options): compact santa cap,
+    worn tilted back like a cap (`TILT` +10°: band higher at the front,
+    forehead free; a negative value pulls it down over the eyes), the tail
+    bent 45° back-left, pom-pom beside the back of the head, top at z 11.8
+    (stock helmet 10.7), fur band centre z 5.8 (deep, just above the eyebrows).
+    The dome follows the skull like a beanie: `DOME_HEIGHT` 4.6, ~0.8 above
+    the head top (3.8 above the band centre), ellipsoid-like profile
+    (`DOME_FULLNESS` 2.5, `DOME_ROUNDNESS` 2). The santa look comes from the
+    tail only. Lessons:
+    - A taller dome makes the head look like a conehead.
+    - The tail is an open tube. If its start ring sticks out of the dome, the
+      cap looks cut off at the front (seen in the hud portrait, first
+      mistaken for a framing problem). `check_tail_start` in the script
+      rejects such parameters. Parameters at the top of the script:
+    `BAND_*`, `CONE_BASE_*`, `DOME_*`, `TAIL_*`, `ROLL`, `POMPOM_RADIUS`.
+    Constraint when making it smaller: every head vertex above the fur band
+    must stay inside the dome (the forehead reaches x 4.8 at z 7..8),
+    otherwise the head pokes through. A lower dome therefore has to be
+    fuller (`DOME_FULLNESS` ~3).
+  - `santahat_blue.tga` and `santahat_axis.tga` (128x128, stars or crosses
+    drawn by the script, tileable), `santahat_white.tga` (64x64), all 24 bit.
+    The cone texture repeats 4 times around the circumference, so the stars
+    and crosses keep their shape at the base.
+  - The axis pattern uses the red of the game's axis flag (RGB ~129,0,5,
+    slightly lifted) with black, white-bordered crosses (Balkenkreuz). The
+    game's own eagle emblem is stock content (EULA, id/ZeniMax design) and
+    is not copied. Banned symbols (swastika) are never used.
+  - The shape is fitted to the in-game head (`models/players/hud/head.md3`):
+    elliptical, x -3.8..4.8, y ±3.3 at forehead height, top at z 9.7. It was
+    checked with offline previews (head + stock helmet + cap, rendered with
+    the game's back-face culling).
+
+  The outputs are committed. After changing the script, run it again and
+  rebuild. No `.shader` file is needed: the MD3 surfaces name the TGA
+  directly, and the renderer creates an implicit shader (vertex lit).
+- **Code:**
+  - `CG_RegisterCharacter` (`src/cgame/cg_character.c`) keeps the original
+    `md3_hat` (helmet / covert ops cap) and additionally registers the cap
+    in `bg_character_t.christmasCap`: the axis model if the character file
+    path contains `/axis/`, otherwise the allied one.
+  - `CG_ChristmasCap(character)` returns the cap while the switch is on. It
+    is used where the hat is drawn: players (`cg_players.c`, the accessory
+    loop, which also skips the rank badge `md3_rank`), the hat lost on
+    headshots (`cg_effects.c`), and the hud/limbo head (`CG_DrawPlayerHead`,
+    `cg_limbopanel.c`).
+  - `CG_DrawPlayerHead` also guards against a missing rank model: an entity
+    without a model is drawn as the null model axis (`MOD_BAD`).
+  - The hud/limbo portrait (`CG_DrawPlayerHead`) frames only the head model
+    (distance and height from its bounds), so anything above it is cut off
+    at the top of the box. With a cap the camera zooms out 22% and looks 1.8
+    units higher: the visible range is z -0.5..14.7 in head space, the cap
+    top is at most ~12.5 over all hud head animation frames. Recompute this
+    when the cap gets taller.
+
+### Example: present and candy canes instead of dynamite and landmines
+
+Own models (`misc/assets/christmas_weapons.py`), swapped with the stock ones by
+the table in `src/cgame/cg_christmas.c`. The `.weap` files stay stock:
+- **Dynamite:** three models of the same present: `present.md3` (thrown or
+  planted), `present_3rd.md3` (carried by others), `present_view.md3` (own
+  hand). The script derives the last two with the transforms between the stock
+  models, so the present sits in the hands like the dynamite.
+- **Landmine:** `candy_mine.md3` is the thrown, triggered or (skill) sensed mine.
+  An armed mine is not drawn with it: teammates and spotters see the marker
+  (`modModel` 0 allies / 1 axis, `CG_DrawMineMarkerFlag`), so
+  `candy_marker_*.md3` replaces that too. The marker needs exactly 20 frames.
+  Its flag uses the stock texture from pak0 by name, we do not ship it.
+- Animations are unchanged: they come from the hand models (`handsModel`,
+  `weapon.cfg`), the ticking sound and yellow light from the armed state in the code.
+- Space of the world models: x up, y/z horizontal. Armed mines are drawn 8 units
+  lower, the marker is not.
+- Still stock: the mine in the player's hands (the first person model contains
+  hand and mine in one file) and the hud icons.
+
+### Example: snowfall on every map
+
+- The client replaces the worldspawn key `atmosphere` with its own effect
+  string (`CG_UpdateWeather`, `src/cgame/cg_atmospheric.c`). No map change is
+  needed, but the map must have a `maps/<map>_tracemap.tga` (sky and ground
+  heights). All six stock maps have one. Custom maps without it get no snow.
+- Stock weather: radar has rain, railgun has snow, the other four have none.
+- Players need `cg_atmosphericEffects` > 0. Upstream default is 0, ours is 1.
+  Existing profiles keep their archived value.
+
+MD3 facts learned on the way (ET renderer1), useful for any model:
+- **Head accessories** are positioned on `tag_mouth` of the head. In that
+  space x is forward, y left, z up. The top of the head is at z ~10.7.
+  Stock helmets span x -4.5..6.8, y -5..5, z 2..10.7.
+- **Vertices** are int16 in 1/64 units.
+- **Normals** are `(azimuth << 8) | polar` as bytes, each angle *256/(2π)
+  (decoder in `src/renderer/tr_surface.c`).
+- **Bent tubes:** rings placed perpendicular to a curved path fold over on
+  the inner side of the bend when the radius is larger than the bend radius.
+  That left holes at the back of the first caps (one bent tube for the whole
+  cap). Tweaking the ring orientation only moved the holes. The robust
+  construction builds it like a sewn cap:
+  - a dome with horizontal rings (cannot fold);
+  - a separate, thinner tail tube that starts inside the dome, can bend
+    in any direction (rotation-minimizing frames), and carries the pom-pom.
+  Thin tubes do not fold because their radius stays below the bend radius.
+  Check with top and back views.
+- **Visible triangles are clockwise as seen from outside.** Front faces are
+  culled (`glCullFace(GL_FRONT)` for `cull front`, the default).
+- Checks used during development (MD3 bounds, triangle winding against
+  the stored normals) are easy to redo with a few lines of Python. The stock
+  helmet passes the same winding check.
+
+## Example: bloody "8200" in the main menu (2026-12-22)
+
+- `misc/assets/menu_8200.py` (needs Pillow) generates
+  `etmain/ui/assets/etl8200_8200.tga`: 512x256, 32 bit with alpha,
+  uncompressed, bottom-left origin. Font: Liberation Sans Bold from
+  `etmain/fonts` (SIL OFL), condensed like the logo lettering, plus drips,
+  splatter, highlight and shadow.
+- `etmain/ui/main.menu`: item `etl8200_8200` directly below the logo
+  (`rect` centered, y 326, 160x80 menu units, `WINDOW_STYLE_SHADER`). No
+  `.shader` needed: 2D images get an implicit shader with alpha blending,
+  like the logo itself.
+
 ## Packaging options for the texture pack
 
 | Option | Where | Download | Pure servers | Use for |

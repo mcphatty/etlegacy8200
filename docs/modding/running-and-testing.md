@@ -174,6 +174,30 @@ the "DEVELOPMENT BUILD" banner and `/mod_version`. Confirmed by the user for
 the dev build (2026-12-21). For the release package the client side is not
 explicitly confirmed yet.
 
+### Screenshots without a window (verified 2026-12-22)
+
+The client renders with the GPU through SDL's offscreen driver, so visual
+changes can be checked from a script. Use a separate homepath to keep the
+normal test profile untouched:
+
+```sh
+H=/tmp/shots; mkdir -p $H/etl8200
+printf '%s\n' 'wait 200' 'team b 2 8' 'wait 400' openlimbomenu 'wait 60' \
+  'screenshot test' 'wait 20' quit > $H/etl8200/t.cfg
+env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy \
+  timeout 60 client/run.sh +set fs_homepath $H +set in_mouse 0 +set in_nograb 1 \
+  +set r_mode -1 +set r_customwidth 1280 +set r_customheight 720 +set r_fullscreen 0 \
+  +set s_initsound 0 +set com_maxfps 60 +set g_warmup 300 \
+  +set fs_game etl8200 +devmap oasis +exec t.cfg </dev/null
+# result: $H/etl8200/screenshots/test.png
+```
+
+- `in_mouse 0` is required, otherwise the client stops with "Setting relative
+  mouse location fails".
+- Keep `g_warmup` long. When the warmup ends, `map_restart` waits behind the
+  queued `wait` commands, and until then the server ignores cvar changes.
+- Put the commands in a cfg file: the engine accepts at most 32 `+` commands.
+
 ### More notes on the dev loop
 
 - Release builds of the client always (re)extract cgame/ui from the pk3. Rebuild
