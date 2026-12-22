@@ -84,6 +84,7 @@
 							setcvar sv_dlRate 100 ;					\
 							setcvar sv_wwwDownload 0 ;				\
 							clearcvar sv_wwwBaseUrl ;				\
+							setcvar g_christmasVibe 1 ;				\
 
 menuDef
 {

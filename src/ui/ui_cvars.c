@@ -277,6 +277,7 @@ static cvarTable_t cvarTable[] =
 	{ NULL,                                "vote_allow_nextcampaign",             "1",                          CVAR_ARCHIVE,                   0 },
 	{ NULL,                                "vote_allow_cointoss",                 "1",                          CVAR_ARCHIVE,                   0 },
 	{ NULL,                                "vote_allow_poll",                     "1",                          CVAR_ARCHIVE,                   0 },
+	{ NULL,                                "g_christmasVibe",                     "1",                          CVAR_ARCHIVE,                   0 }, // etl8200
 
 	{ NULL,                                "ui_cl_lang",                          "",                           CVAR_ARCHIVE,                   0 },
 	{ NULL,                                "ui_r_mode",                           "",                           CVAR_ARCHIVE,                   0 },

@@ -24,6 +24,7 @@
 	loadMenu { "ui/hostgame_advanced_lms.menu" }
 	loadMenu { "ui/hostgame_advanced_match.menu" }
 	loadMenu { "ui/hostgame_advanced_motd.menu" }
+	loadMenu { "ui/hostgame_advanced_mod.menu" }
 	loadMenu { "ui/hostgame_advanced_default.menu" }
 	loadMenu { "ui/hostgame_dedicated_warning.menu" }
 	loadMenu { "ui/mods.menu" }
