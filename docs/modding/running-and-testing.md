@@ -211,6 +211,39 @@ Same command as for the screenshots, but SDL writes the mixed sound to a file
 - Listen with `ffplay -f s16le -ar 44100 -ch_layout stereo audio.raw`, or search the
   recording for a WAV by cross-correlation.
 
+### First start: creating a profile (verified 2026-12-22)
+
+- `client/run.sh` without `+set fs_game etl8200` starts the stock `legacy`
+  mod. Profiles are stored per mod (`<homepath>/<mod>/profiles/`), so each mod
+  asks once.
+- Stock 2.86.2 bug, also in upstream master: typing the name and clicking
+  CREATE directly saves an **empty** name (`profiles/profile.dat` contains `""`)
+  and the dialog opens again. The name is still there, a second click on CREATE
+  works. Reason: `createProfile` (`src/ui/ui_main.c`) read `ui_profile.string`,
+  which is only updated once per frame. Fixed in our ui with
+  `trap_Cvar_Update(&ui_profile)`. Not reported upstream yet.
+- Second bug in stock: CREATE ends with `vid_restart`, which closes the game
+  window and opens a new one. A second click (double click) lands in the window
+  behind it, GNOME then keeps that one in front, and the game stays in the
+  background without mouse input. Reproduced on GNOME 50 with a maximized
+  Wayland window behind the game. Our create menus use `uiScript
+  profileRestart` instead: `vid_restart` only if resolution, display mode or
+  language change, otherwise `ui_restart`. The other graphics settings are
+  applied on the next map load. It must be called **before** `systemCvarsApply`,
+  because `trap_Cvar_Set` from the ui sets latched cvars at once. Selecting an
+  existing profile (PROFILE menu) and changing video options still use
+  `vid_restart`.
+- If the game has no focus, click into it once. It minimizes itself when it
+  loses the focus in fullscreen.
+- After the game was killed, the next start asks "ET:L crashed last time ...
+  reset settings?" (left over `profile.pid`). "No" keeps the settings. Stock
+  also asks after a normal exit if the profile was created in that session (the
+  engine only removes the pid file of the profile it started with). Our create
+  menus delete the file (`uiScript clearPID`).
+- Do not enable the Ubuntu desktop icons extension (`ding`) in a nested test
+  gnome-shell: at start it kills all other `ding` processes of the user,
+  including those of the real session.
+
 ### More notes on the dev loop
 
 - Release builds of the client always (re)extract cgame/ui from the pk3. Rebuild

@@ -222,6 +222,12 @@ Everything is client side, in `src/cgame/cg_christmas.c` with one-line hooks
 from `misc/assets/christmas_decor.py`, the sounds from `misc/assets/jingle.py`
 (synthesized, melody "Jingle Bells" of 1857, public domain), the shaders are in
 `etmain/scripts/etl8200.shader`.
+- In the menu: HOST > ADVANCED > MOD SETTINGS
+  (`etmain/ui/hostgame_advanced_mod.menu`), the page for all switches of our
+  mod. A new switch needs a line there, its default in `src/ui/ui_cvars.c`
+  (otherwise the menu shows "No" until a game was started) and in
+  `hostgame_advanced_default.menu`. It sets the cvar for games hosted from the
+  menu; servers started with `etl8200_server.cfg` use `etl8200.cfg`.
 - **Grenades** are green baubles for both teams (user decision), **rifle grenades** fly as
   snowballs that tumble forwards (`CG_ChristmasMissile`), with only the stock smoke trail. On the
   rifle muzzle they are models of their own (`snowball_m7*.md3`,
