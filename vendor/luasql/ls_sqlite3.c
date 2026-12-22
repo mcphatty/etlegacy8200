@@ -184,6 +184,14 @@ static int cur_fetch(lua_State *L)
 	else
 	{
 		cur->first_fetch = 0;
+
+		// conn_execute already did the first step: if it returned SQLITE_DONE (empty
+		// SELECT result) there is no row, return nil instead of a row of NULL columns
+		// (LuaSQL 2.8.1 returned an empty table for fetch({}, "a"), breaking WolfAdmin)
+		if (!sqlite3_stmt_busy(vm))
+		{
+			return finalize(L, cur);
+		}
 	}
 
 	if (lua_istable(L, 2))
