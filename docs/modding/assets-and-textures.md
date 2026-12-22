@@ -119,15 +119,19 @@ longer than 63 chars get truncated), `MAX_DRAWIMAGES` 2048, `MAX_SHADERS`
 ## The christmas vibe (`g_christmasVibe`)
 
 One server cvar switches all christmas content (user decision 2026-12-22):
-caps, snow, presents (dynamite) and candy canes (landmines). Default 1,
+caps, snow, presents (dynamite), candy canes (landmines), baubles (grenades),
+snowballs (rifle grenades), confetti and gifts in some explosions, trees and lights
+at the flag poles, lights on the cabinets and command posts, and bells. Default 1,
 `CVAR_ARCHIVE`, set in `misc/etl8200/etl8200.cfg`, changes are announced and
 apply live. It replaced the earlier `g_christmasCaps` and `g_snow`.
 - Sent to the clients as key `xv` in `CS_MODINFO` (`G_UpdateCvars`,
   `src/game/g_cvars.c`), a missing key means off. `CG_ParseModInfo` calls
   `CG_SetChristmasVibe` (`src/cgame/cg_christmas.c`), which stores
-  `cgs.christmasVibe`, swaps the weapon models and updates the weather.
+  `cgs.christmasVibe`, swaps the weapon models and icons and updates the weather.
 - New christmas content should check `cgs.christmasVibe` or be switched there.
 - The bloody "8200" in the main menu is mod branding and not part of it.
+- Postponed by the user: snow on the ground (needs replacement textures per
+  map). Decided against: changed med and ammo packs.
 
 ### Example: christmas caps instead of helmets (2026-12-22)
 
@@ -209,7 +213,64 @@ the table in `src/cgame/cg_christmas.c`. The `.weap` files stay stock:
 - Space of the world models: x up, y/z horizontal. Armed mines are drawn 8 units
   lower, the marker is not.
 - Still stock: the mine in the player's hands (the first person model contains
-  hand and mine in one file) and the hud icons.
+  hand and mine in one file) and the mine carried by others.
+
+### Example: baubles, snowballs, confetti, trees, lights and bells
+
+Everything is client side, in `src/cgame/cg_christmas.c` with one-line hooks
+(marked `// etl8200`) in the upstream files. Models, textures and hud icons come
+from `misc/assets/christmas_decor.py`, the sounds from `misc/assets/jingle.py`
+(synthesized, melody "Jingle Bells" of 1857, public domain), the shaders are in
+`etmain/scripts/etl8200.shader`.
+- **Grenades** are green baubles for both teams (user decision), **rifle grenades** fly as
+  snowballs that tumble forwards (`CG_ChristmasMissile`), with only the stock smoke trail. On the
+  rifle muzzle they are models of their own (`snowball_m7*.md3`,
+  `snowball_gpg40*.md3`): first person `modModels[0]` of both rifles and rifle
+  grenades, third person `CG_ChristmasMuzzleModel`. The
+  stock launcher of the M1 Garand (ring and prongs) looks like a grenade from
+  behind and hides the snowball, so first person uses the slim `launcher_m7.md3`.
+- **Explosions** (`CG_ChristmasExplosion`): confetti and gifts, only for
+  grenades, rifle grenades and satchels (user decision 2026-12-22). Dynamite,
+  airstrike, artillery, landmine, panzerfaust/bazooka, mortar and map
+  explosions stay stock. Called from `CG_MissileHitWall`. The normal explosion
+  stays visible. `cg_visualEffects 0` turns the extras off.
+  - The normal explosion of these weapons is green, including its light:
+    `explode1green` (`particles.cfg`, 23 shaders in `etl8200.shader`) tints the
+    stock sprites by name, we ship no copies. `CG_RegisterChristmasMedia` copies
+    the stock `impactParticle` of each weapon with these sprites and swaps it.
+  - Confetti is a ring buffer of 2048 pieces, the oldest are replaced first. A
+    grenade throws 70, a satchel 100, a rifle grenade 25 plus 25 snow (3 to 5
+    times as many were tried, user decision: too many). Drawn with poly buffers
+    like the snow, so `r_maxpolys` does not matter. Each piece costs two traces
+    when thrown, none per frame.
+  - Gifts are normal local entities (`LE_FRAGMENT`).
+- **Trees** stand around every flag pole that uses the stock model
+  `models/multiplayer/flagpole/flagpole.md3`. They are only drawn and do not block
+  players or bullets. The baubles show the owner: gold nobody, red axis, blue
+  allies (from `currentState.frame`, the flag animation). A string of blinking
+  lights winds around the pole above the tree (part of the tree models).
+- **Bells** ("Jingle Bells") ring one second after "FIGHT!" (`CG_ChristmasRoundStart`,
+  called in `CG_ParseWolfinfo`) and replace the win music in the debriefing.
+- **Flag taken:** a small choir sings "la la la la la, la la la laaa" (refrain of
+  "Deck the Halls", traditional) at the flag (`CG_ChristmasFlagSound`, called in
+  `CG_Trap`). The voices are synthesized by `misc/assets/shalala.py`. A "sha" at
+  the start was tried and dropped by the user: synthesized, it only hissed.
+- **Lights** blink on the health and ammo cabinets (`CG_Cabinet`) and on built
+  command posts (`CG_AddCommandPostLights`, called in `CG_General`; user
+  decision: only lights, no tree). A built post is recognized by its model,
+  `radios_sd/compostaxisopened.md3` or `compostalliedopened.md3`: all six stock
+  maps show and hide these `misc_gamemodel` entities in their map script. No
+  lights while it is under construction, closed or destroyed. Custom maps with
+  other command post models get no lights.
+  Gotcha: command posts have a `.skin`, so a copied `refEntity_t` needs
+  `customSkin = 0`, otherwise the added model shows the missing texture (orange/black).
+- Testing command posts: put a copy of the map script into `mapscripts/` of
+  the test homepath (`g_mapScriptDirectory`) and set the `*_built_model`
+  entity to `default` in its `spawn` block (`setstate`).
+- Testing: flags cannot be captured during warmup. A large stock
+  explosion can be triggered from Lua: `et.G_TempEntity(origin,
+  EV_MISSILE_MISS_LARGE)`. Other weapons must be fired for real, Lua cannot set
+  `s.weapon` (read-only).
 
 ### Example: snowfall on every map
 

@@ -198,6 +198,19 @@ env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dumm
   queued `wait` commands, and until then the server ignores cvar changes.
 - Put the commands in a cfg file: the engine accepts at most 32 `+` commands.
 
+### Recording the sound without speakers (verified 2026-12-22)
+
+Same command as for the screenshots, but SDL writes the mixed sound to a file
+(raw, 44100 Hz, stereo, 16 bit):
+- Environment: `SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE=/tmp/shots/audio.raw`.
+- Cvars: `s_initsound 1`, `s_useOpenAL 0`, `s_muteWhenUnfocused 0`,
+  `s_muteWhenMinimized 0` (a hidden window has no focus), `s_musicvolume 0`.
+- For a real round start use `g_doWarmup 0` and `g_warmup 5`, and drive the test
+  from Lua (`et_RunFrame` with `et.trap_SendConsoleCommand`), not with `wait`.
+  `g_userAlliedRespawnTime 1` spawns the player at once.
+- Listen with `ffplay -f s16le -ar 44100 -ch_layout stereo audio.raw`, or search the
+  recording for a WAV by cross-correlation.
+
 ### More notes on the dev loop
 
 - Release builds of the client always (re)extract cgame/ui from the pk3. Rebuild
