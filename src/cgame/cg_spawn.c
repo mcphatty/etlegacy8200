@@ -588,7 +588,7 @@ void SP_worldspawn(void)
 	BG_InitLocations(cg.mapcoordsMins, cg.mapcoordsMaxs);
 
 	CG_SpawnString("atmosphere", "", &s);
-	CG_EffectParse(s);
+	CG_SetMapWeather(s);
 
 	cg.fiveMinuteSound_g[0]                       = \
 		cg.fiveMinuteSound_a[0]                   = \

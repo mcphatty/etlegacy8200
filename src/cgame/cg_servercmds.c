@@ -453,6 +453,8 @@ void CG_ParseModInfo(void)
 	cgs.fixedphysics    = Q_atoi(Info_ValueForKey(info, "fp"));
 	cgs.fixedphysicsfps = Q_atoi(Info_ValueForKey(info, "fpv"));
 	cgs.pronedelay      = Q_atoi(Info_ValueForKey(info, "pd"));
+
+	CG_SetChristmasVibe(Q_atoi(Info_ValueForKey(info, "xv")) ? qtrue : qfalse);   // etl8200, missing key = off
 }
 
 /**

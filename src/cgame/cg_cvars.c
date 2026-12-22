@@ -520,7 +520,7 @@ static cvarTable_t cvarTable[] =
 	{ &int_sensitivity,                       "sensitivity",                           "5",           CVAR_ARCHIVE,                 0 },
 	{ &int_ui_blackout,                       "ui_blackout",                           "0",           CVAR_ROM,                     0 },
 
-	{ &cg_atmosphericEffects,                 "cg_atmosphericEffects",                 "0",           CVAR_ARCHIVE,                 0 },
+	{ &cg_atmosphericEffects,                 "cg_atmosphericEffects",                 "1",           CVAR_ARCHIVE,                 0 },
 	{ &authLevel,                             "authLevel",                             "0",           CVAR_TEMP | CVAR_ROM,         0 },
 
 	{ &cg_rconPassword,                       "auth_rconPassword",                     "",            CVAR_TEMP,                    0 },

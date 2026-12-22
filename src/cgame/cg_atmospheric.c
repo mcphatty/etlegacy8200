@@ -835,6 +835,35 @@ void CG_EffectParse(const char *effectstr)
 	CG_EffectGust();
 }
 
+static char cg_mapWeather[128];   ///< etl8200: "atmosphere" key of the map's worldspawn
+
+/**
+ * @brief etl8200: starts the weather, snowfall if the server enabled g_christmasVibe, otherwise the weather of the map
+ * @details Needs maps/<map>_tracemap.tga (sky and ground heights), without it there is no weather.
+ */
+void CG_UpdateWeather(void)
+{
+	if (cgs.christmasVibe)
+	{
+		// H limits the spawn height above the view, otherwise the flakes spread too thin below a high sky
+		CG_EffectParse("T=SNOW,B=5 10,C=0.5,G=0.3 2,BV=60 50,GV=90 80,W=3 5,H=512,D=4000");
+	}
+	else
+	{
+		CG_EffectParse(cg_mapWeather);
+	}
+}
+
+/**
+ * @brief etl8200: stores the weather of the map and starts the weather
+ * @param[in] effectstr
+ */
+void CG_SetMapWeather(const char *effectstr)
+{
+	Q_strncpyz(cg_mapWeather, effectstr, sizeof(cg_mapWeather));
+	CG_UpdateWeather();
+}
+
 /*
 ** Main render loop
 */

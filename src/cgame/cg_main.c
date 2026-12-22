@@ -1343,6 +1343,7 @@ static void CG_RegisterGraphics(void)
 	{
 		CG_RegisterWeapon(i, qfalse);
 	}
+	CG_RegisterChristmasModels();   // etl8200
 
 	CG_LoadingString(" - items -");
 	for (i = 1 ; i < ITEM_MAX_ITEMS ; i++)

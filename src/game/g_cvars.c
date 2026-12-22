@@ -296,6 +296,8 @@ vmCvar_t g_fixedphysicsfps;
 
 vmCvar_t g_pronedelay;
 
+vmCvar_t g_christmasVibe;   ///< etl8200: christmas caps, snow, presents and candy canes (sent to clients in CS_MODINFO)
+
 vmCvar_t g_debugHitboxes;
 vmCvar_t g_debugPlayerHitboxes;
 
@@ -636,6 +638,7 @@ cvarTable_t gameCvarTable[] =
 	{ &g_fixedphysics,                    "g_fixedphysics",                    "1",                          CVAR_ARCHIVE,                                    0, qfalse, qfalse },
 	{ &g_fixedphysicsfps,                 "g_fixedphysicsfps",                 "125",                        CVAR_ARCHIVE,                                    0, qfalse, qfalse },
 	{ &g_pronedelay,                      "g_pronedelay",                      "0",                          CVAR_ARCHIVE,                                    0, qfalse, qfalse },
+	{ &g_christmasVibe,                   "g_christmasVibe",                   "1",                          CVAR_ARCHIVE,                                    0, qtrue,  qfalse },
 	// Debug
 	{ &g_debugHitboxes,                   "g_debugHitboxes",                   "0",                          CVAR_CHEAT,                                      0, qfalse, qfalse },
 	{ &g_debugPlayerHitboxes,             "g_debugPlayerHitboxes",             "0",                          0,                                               0, qfalse, qfalse },     // no need to make this CVAR_CHEAT
@@ -962,6 +965,7 @@ void G_UpdateCvars(void)
 					Info_SetValueForKey(cs, "fp", va("%i", g_fixedphysics.integer));
 					Info_SetValueForKey(cs, "fpv", va("%i", g_fixedphysicsfps.integer));
 					Info_SetValueForKey(cs, "pd", va("%i", g_pronedelay.integer));
+					Info_SetValueForKey(cs, "xv", va("%i", g_christmasVibe.integer));   // etl8200
 
 
 					trap_SetConfigstring(CS_MODINFO, cs);

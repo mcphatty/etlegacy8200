@@ -2103,7 +2103,16 @@ void CG_DrawPlayerHead(rectDef_t *rect, bg_character_t *character, bg_character_
 
 	// calculate distance so the head nearly fills the box
 	// assume heads are taller than wide
-	len       = 3.5f * (maxs[2] - mins[2]);
+	len = 3.5f * (maxs[2] - mins[2]);
+
+	// etl8200: the christmas cap rises above the head (a helmet hardly does), zoom out a bit and
+	// look higher, so it is not cut off at the top of the box
+	if (drawHat && CG_ChristmasCap(character))
+	{
+		len       *= 1.22f;
+		origin[2] -= 1.8f;
+	}
+
 	origin[0] = len / tan(20 / 2);   // 0.268;  // len / tan( fov/2 )
 
 	angles[PITCH] = pitch;
@@ -2131,7 +2140,13 @@ void CG_DrawPlayerHead(rectDef_t *rect, bg_character_t *character, bg_character_
 		Com_Memset(&hat, 0, sizeof(hat));
 		hat.hModel     = character->accModels[ACC_HAT];
 		hat.customSkin = character->accSkins[ACC_HAT];
-		hat.renderfx   = RF_NOSHADOW | RF_FORCENOLOD;   // no stencil shadows
+		// etl8200: christmas cap instead of the helmet
+		if (CG_ChristmasCap(character))
+		{
+			hat.hModel     = CG_ChristmasCap(character);
+			hat.customSkin = 0;
+		}
+		hat.renderfx = RF_NOSHADOW | RF_FORCENOLOD;     // no stencil shadows
 
 		// light the model with the current lightgrid
 		//VectorCopy( cg.refdef.vieworg, hat.lightingOrigin );
@@ -2182,7 +2197,8 @@ void CG_DrawPlayerHead(rectDef_t *rect, bg_character_t *character, bg_character_
 	{
 		trap_R_AddRefEntityToScene(&hat);
 
-		if (rank)
+		// no rank model: adding it would draw the null model axis; etl8200: no rank badge on the christmas cap
+		if (rank && character->accModels[ACC_RANK] && !CG_ChristmasCap(character))
 		{
 			trap_R_AddRefEntityToScene(&mrank);
 		}

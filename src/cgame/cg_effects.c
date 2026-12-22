@@ -496,6 +496,13 @@ void CG_LoseHat(centity_t *cent, vec3_t dir)
 		re->hModel     = character->accModels[ACC_HAT];
 		re->customSkin = character->accSkins[ACC_HAT];
 
+		// etl8200: christmas cap instead of the helmet
+		if (CG_ChristmasCap(character))
+		{
+			re->hModel     = CG_ChristmasCap(character);
+			re->customSkin = 0;
+		}
+
 		re->fadeStartTime = le->endTime - 1000;
 		re->fadeEndTime   = le->endTime;
 

@@ -2808,6 +2808,7 @@ typedef struct cgs_s
 	int fixedphysics;
 	int fixedphysicsfps;
 	int pronedelay;
+	qboolean christmasVibe;     ///< etl8200: server switch g_christmasVibe (CS_MODINFO "xv")
 #ifdef FEATURE_XPSAVE
 	int xpSaveResetValue;
 	int xpSaveResetThreshold;
@@ -2899,10 +2900,17 @@ enum
 
 // cg_atmospheric.c
 void CG_EffectParse(const char *effectstr);
+void CG_SetMapWeather(const char *effectstr);
+void CG_UpdateWeather(void);
 void CG_AddAtmosphericEffects(void);
+
+// cg_christmas.c
+void CG_RegisterChristmasModels(void);
+void CG_SetChristmasVibe(qboolean enable);
 
 // cg_character.c
 qboolean CG_RegisterCharacter(const char *characterFile, bg_character_t *character);
+qhandle_t CG_ChristmasCap(const bg_character_t *character);
 bg_character_t *CG_CharacterForClientinfo(clientInfo_t *ci, centity_t *cent);
 bg_character_t *CG_CharacterForPlayerstate(playerState_t *ps);
 void CG_RegisterPlayerClasses(void);

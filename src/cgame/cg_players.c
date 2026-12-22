@@ -3233,6 +3233,16 @@ void CG_Player(centity_t *cent)
 				{
 					continue;
 				}
+				// etl8200: christmas cap instead of the helmet, without the rank badge on it
+				if (CG_ChristmasCap(character))
+				{
+					if (i == ACC_RANK)
+					{
+						continue;
+					}
+					acc.hModel     = CG_ChristmasCap(character);
+					acc.customSkin = 0;
+				}
 				if (i == ACC_RANK)
 				{
 					if (rank <= 0)

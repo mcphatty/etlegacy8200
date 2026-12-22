@@ -2641,6 +2641,7 @@ typedef struct bg_character_s
 
 	qhandle_t accModels[ACC_MAX];
 	qhandle_t accSkins[ACC_MAX];
+	qhandle_t christmasCap;     ///< etl8200: replaces the ACC_HAT model while g_christmasVibe is on, see CG_ChristmasCap
 
 	qhandle_t gibModels[MAX_GIB_MODELS];
 
