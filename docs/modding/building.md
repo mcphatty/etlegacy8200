@@ -90,9 +90,22 @@ compare against the fixed prefix `PRODUCT_LABEL " v2."` in that macro.
 With tags, builds after a release tag are "development builds"
 (`ETLEGACY_VERSION_INT` 286020216 → `ETLEGACY_VERSION_IS_DEVELOPMENT_BUILD`).
 The menus and loading screen then show a "DEVELOPMENT BUILD" banner
-(`NON_RELEASE_BUILD`). The outdated-client check (`OLD_CLIENT`, compares at
-patch level) is not affected. After merging an upstream release, fetch the tags
-again.
+(`NON_RELEASE_BUILD`). Every commit of ours on top of the tag keeps it there.
+The outdated-client check (`OLD_CLIENT`, compares at patch level) is not
+affected. After merging an upstream release, fetch the tags again.
+
+**To do (before the first release, with the branding step):** tie the banner to
+**our** release status instead of the ET:L commit count:
+- Add a CMake switch `MODRELEASE` (default `OFF`), passed as a compile define
+  like `MODVERSION`. Release builds use `-DMODRELEASE=ON`.
+- Use it instead of `ETLEGACY_VERSION_IS_DEVELOPMENT_BUILD` in the two places
+  that show the banner: the `NON_RELEASE_BUILD` menu define (`UI_LoadMenus`
+  area, `src/ui/ui_main.c` ~l.1481) and the loading screen label
+  (`src/cgame/cg_loadpanel.c` ~l.342).
+- Do not use the alternative of faking the ET:L version for release builds
+  (`CI_ETL_DESCRIBE=v2.86.2`). It claims "exactly 2.86.2" although the code
+  contains later upstream commits.
+- Until then, the banner is a useful check that ET:L client detection works.
 
 ## Linux, native (development)
 
@@ -224,6 +237,62 @@ The batch script does not pass `MODNAME` to CMake.
 builds a universal `cgame_mac`/`ui_mac`/`qagame_mac`. It needs a Mac or a macOS
 runner (Xcode CLT plus `brew bundle`); it cannot be cross-compiled from Linux
 with the existing tooling.
+
+## Release build for Linux + Windows: one command, one container
+
+`misc/build-mod-release.sh` builds everything that is distributed, in one
+Docker container (verified 2026-12-22, about 90 s with cached images):
+
+```sh
+misc/build-mod-release.sh      # needs Docker and the ET:L git tags; result in dist/
+```
+
+| Output (`dist/`) | Content |
+|---|---|
+| `etl8200_<ver>.pk3` | client part for **all** clients: `etmain/` + cgame/ui for Linux x86_64 + i386 and Windows x64 + x86 + `platforms.manifest` |
+| `etl8200-<ver>-linux-server.tar.gz` | `etl8200/` with the pk3 + `qagame`/`tvgame` `.so` (x86_64 + i386) |
+| `etl8200-<ver>-windows-server.zip` | `etl8200/` with the pk3 + `qagame`/`tvgame` `.dll` (x64 + x86) |
+| `SHA256SUMS` | checksums |
+
+How it works:
+- **Image** `etl8200/mod-build:<hash>` = upstream's Linux build image
+  `etlegacy/lnx-build` (AlmaLinux 8, GCC toolset 15, 32 + 64 bit, **glibc
+  2.28**) plus MinGW-w64 from EPEL (`misc/docker/mod-build.Dockerfile`). The
+  base image comes from `misc/docker-ci.sh` (pulled from Docker Hub or built
+  locally). Both are tagged by the hash of their Dockerfiles and rebuilt only
+  when those change.
+- **Steps in the container**:
+  1. Clean builds in `build-release/` (gitignored): `lnx64` (with pk3),
+     `lnx32`, `win64`, `win32`.
+  2. Checks.
+  3. Merge into the lnx64 pk3 (`zip -j`).
+  4. Server packages.
+- **Checks:** all expected files exist, the merged pk3 contains all 8 client
+  libraries plus the manifest, and **no Windows DLL depends on MinGW runtime
+  DLLs**.
+- Result of the first runs:
+  - Linux libraries need at most glibc 2.28 (cgame/ui only 2.15).
+  - Windows DLLs import only `KERNEL32.dll` and `msvcrt.dll`.
+
+Gotchas found while setting it up:
+- EPEL's MinGW is old (GCC 7.2) and its libstdc++ depends on winpthread.
+  Without `-static` (`CMAKE_MODULE_LINKER_FLAGS=-static` plus the
+  `mingw*-winpthreads-static` packages) `qagame` imports `libwinpthread-1.dll`
+  and **fails to load on Windows servers**. Only qagame is affected, through the
+  C++ Omni-bot bridge. The script now aborts if this comes back.
+- The `lnx32` build shows 4 linker warnings (`DT_TEXTREL`) from the bundled
+  SQLite (`libs/sqlite3`, upstream code, i386 only). Not fixed. If a hardened
+  32-bit server refuses to load `qagame.mp.i386.so`, look here.
+- Not built: macOS (needs a Mac or a macOS CI runner), Linux aarch64, Android.
+- **Tested (2026-12-22):** the Linux x86_64 server package in the local test
+  client (`tar xzf dist/etl8200-<ver>-linux-server.tar.gz -C client/`).
+  A headless dedicated server (pure, oasis) loads the release qagame and
+  offers the merged pk3. `mod_version` 0.1.0, `g_oss` 263 (= Linux and
+  Windows, 32 + 64 bit). With `developer 1` it prints the same errors and
+  warnings as the official legacy mod, except the missing `GeoIP.dat`
+  (optional country flags, not packaged yet).
+- **Not yet tested:** the Windows DLLs, the i386 libraries, the client side of
+  the merged pk3, and a mixed Windows/Linux game.
 
 ## Multi-platform pk3 (how upstream does it, and how we should)
 

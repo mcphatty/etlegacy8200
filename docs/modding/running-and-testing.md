@@ -69,11 +69,112 @@ BUILD"** banner. The mod only adds it when it recognizes an ET:L client and
 was built after a release tag. In the console, `/mod_version` shows our
 version.
 
+To test the **release package** instead of the dev build, unpack it over the
+mod dir (it replaces the pk3 with the merged multi-platform one):
+`tar xzf dist/etl8200-<ver>-linux-server.tar.gz -C client/`.
+
+Headless server check (no window needed, e.g. for agents): load a map, print
+some cvars, quit:
+
+```sh
+timeout 60 client/run_server.sh +set fs_game etl8200 +set sv_pure 1 +set developer 1 \
+  +map oasis +wait 50 +mod_version +g_oss +sv_pakNames +quit </dev/null
+```
+
 Notes:
+- `client/run_server.sh` starts the server in **LAN mode** (`dedicated 1`).
+  `etlded`'s default `dedicated 2` sends heartbeats to the public master
+  servers (`etmaster.idsoftware.com`, `master.etlegacy.com`), so even a short
+  test server appears in the public server list. Pass `+set dedicated 2` only
+  for an intentionally public server.
 - The mod built on this dev machine needs glibc 2.43. That works here, but
   for other machines use the Docker build ([building.md](building.md)).
 - Only the 64-bit Linux mod is used. 32-bit or Windows tests need their own
   client.
+
+### How the test client and the release test were done (2026-12-22)
+
+Reproducible procedure, as used to verify `misc/build-mod-release.sh` (Linux
+x86_64 part). Repeat it after changes to the build or packaging.
+
+**1. Test client.** `./setup_client.sh` (the user ran it once with
+`--accept-eula`). What it does:
+- Reads <https://www.etlegacy.com/download>. The page links files only by id
+  (`/download/file/<n>`). The script asks for the headers of each id and takes
+  the one whose `content-disposition` file name matches
+  `etlegacy-v<ver>-x86_64.tar.gz` (2.86.2: id 785). There are no GitHub
+  releases for ET:L.
+- Takes the SHA-256 for that file name from the same page
+  (`<dd>name · N downloads</dd> … SHA-256 … <dd>hash</dd>`), downloads the
+  archive and verifies it.
+- Unpacks it into `client/` (`--strip-components=1`). The archive contains
+  `etl.x86_64`, `etlded.x86_64`, the renderer, the official `legacy/` mod and
+  `etmain/*.cfg`, but **no pak0-2**.
+- Downloads `pak0-2.pk3` from `https://mirror.etlegacy.com/etmain/` (only
+  after the EULA is accepted) and checks them with `unzip -t`.
+- Writes `client/run.sh` and `client/run_server.sh` with separate homepaths.
+
+**2. Release build and static checks.** `misc/build-mod-release.sh`, then:
+
+```sh
+# Linux libs: highest glibc symbol version (expect <= 2.28) and dependencies
+for f in build-release/lnx*/etl8200/*.so; do
+  echo "$f $(objdump -T $f | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"; done
+# Windows DLLs: imports (expect only KERNEL32.dll, msvcrt.dll; the script also checks this)
+for f in build-release/win*/etl8200/*.dll; do
+  echo "$f $(objdump -p $f | grep 'DLL Name' | awk '{print $3}' | sort -u | tr '\n' ' ')"; done
+# merged pk3: integrity, 8 client libs + platforms.manifest
+unzip -tq dist/etl8200_*.pk3
+unzip -l dist/etl8200_*.pk3 | grep -E '\.so$|\.dll$|platforms.manifest'
+```
+
+**3. Install the release package into the test client** (replaces the dev
+build, removes cgame/ui extracted from an older pk3):
+
+```sh
+rm -f client/etl8200/etl8200_*.pk3 client/etl8200/{qagame,tvgame}.mp.*.so \
+      client/home/etl8200/{cgame,ui}.mp.*.so
+tar xzf dist/etl8200-*-linux-server.tar.gz -C client/
+```
+
+**4. Headless server test.** The command above (pure, oasis, `developer 1`)
+with the output saved to a log. Expected in the log:
+- `Sys_LoadDll(./etl8200/qagame.mp.x86_64.so)... succeeded`
+- `Initializing etl8200 game`
+- `"mod_version" is: "0.1.0"`, `"g_oss" is: "263"` (= Windows x86 1 +
+  Linux x86 2 + Linux x86_64 4 + Windows x64 256, from `platforms.manifest`)
+- `"sv_pakNames" is: "etl8200/etl8200_0.1.0 etmain/pak2 …"`
+- `Server Shutdown`
+- **no** `heartbeat` lines (LAN mode).
+
+**5. Comparison with the official legacy mod.** Run the same server test with
+`fs_game legacy` (the mod from the official archive in `client/legacy/`). Then
+compare the set of error/warning lines, ignoring entity numbers and times:
+
+```sh
+for mod in legacy etl8200; do
+  timeout 60 client/run_server.sh +set fs_game $mod +set sv_pure 1 +set developer 1 \
+    +set g_gametype 2 +map oasis +wait 50 +mod_version +quit </dev/null 2>&1 |
+    sed 's/\x1b\[[0-9;]*m//g' | grep -E 'ERROR|WARNING|Warning' |
+    sed 's/^ *[0-9]* //; s/entity [0-9]*/entity N/' | sort -u >/tmp/err-$mod.txt
+done
+diff /tmp/err-legacy.txt /tmp/err-etl8200.txt
+```
+
+Result on 2026-12-22: identical except `Can't find GeoIP.dat` (not packaged
+by us, optional country flags) and the `g_oss` value (legacy ships more
+platforms: 2015). The many `Can't find models/….tag` and `maps/oasis.ent`
+messages appear for the official mod as well. They are normal for the stock
+data with `developer 1`.
+
+**6. Client side (manual, needs a window).**
+`client/run.sh +set fs_game etl8200 +set developer 1 +devmap oasis`: the
+client extracts cgame/ui from the merged pk3 into `client/home/etl8200/`. Check
+the "DEVELOPMENT BUILD" banner and `/mod_version`. Confirmed by the user for
+the dev build (2026-12-21). For the release package the client side is not
+explicitly confirmed yet.
+
+### More notes on the dev loop
 
 - Release builds of the client always (re)extract cgame/ui from the pk3. Rebuild
   the pk3 (the default target does) and restart the client.

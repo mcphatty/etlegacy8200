@@ -58,11 +58,14 @@ Consequences:
    (done 2026-12-21, [building.md](building.md)).
 2. ~~Minimal rename (`etl8200`) and own `MODVERSION`~~ (done 2026-12-21).
    Still to do: the branding step (menus, loading screen, banners) per
-   [policy-and-identity.md](policy-and-identity.md).
-3. Packaging script: build Linux 64/32 (Docker, glibc 2.28) and Windows x64/x86
-   (MinGW cross or MSVC), merge the cgame/ui libraries and `platforms.manifest`
-   into the pk3, and produce a server zip. Ideally as a GitHub Actions workflow
-   derived from `.github/workflows/ci.yml`.
+   [policy-and-identity.md](policy-and-identity.md), including the
+   "DEVELOPMENT BUILD" banner switch `MODRELEASE`
+   ([building.md](building.md#etl-version-string-needs-the-upstream-git-tags)).
+3. ~~Packaging script for Linux 64/32 + Windows x64/x86~~ (done 2026-12-22:
+   `misc/build-mod-release.sh`, one Docker container, see
+   [building.md](building.md#release-build-for-linux--windows-one-command-one-container)).
+   Still to do: test the Windows DLLs in a game; optionally run the script in a
+   GitHub Actions workflow (plus a macOS job).
 4. Wire up `trap_DemoTools_Legacy` in `CG_SetupExtensions` (needed for demo
    tools under a non-`legacy` name).
 5. Gameplay work. Use cvars for tunables, `bg_*` for predicted logic, and keep

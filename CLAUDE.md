@@ -37,21 +37,23 @@ Detailed docs: **[docs/modding/README.md](docs/modding/README.md)**. Read
    `src/qcommon/vm_ext.h`), always with a fallback. Players run the release
    (2.86.2), not this tree.
 
-## Build (verified 2026-12-21)
+## Build (verified 2026-12-21/22)
 
 ```sh
-# mod only, Linux 64-bit (≈1 min); outputs in build/etl8200/ (etl8200_<ver>.pk3 + libs)
+# development: mod only, Linux 64-bit native (≈1 min); outputs in build/etl8200/ (etl8200_<ver>.pk3 + libs)
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCROSS_COMPILE32=OFF \
   -DBUILD_CLIENT=OFF -DBUILD_SERVER=OFF -DBUILD_MOD=ON -DINSTALL_EXTRA=OFF
 cmake --build build
-# Windows DLLs cross-compiled from Linux (mingw-w64), see docs/modding/building.md
-cmake -S . -B build-win-x64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/Toolchain-cross-mingw-x64-linux.cmake \
-  -DCMAKE_BUILD_TYPE=Release -DBUILD_CLIENT=OFF -DBUILD_SERVER=OFF -DBUILD_MOD=ON -DBUILD_MOD_PK3=OFF \
-  -DCROSS_COMPILE32=OFF -DINSTALL_EXTRA=OFF -DFORCE_OMNIBOT=ON
+# release: Linux x86_64 + i386 and Windows x64 + x86 in one Docker container,
+# merged multi-platform pk3 + server packages in dist/ (≈90 s with cached images)
+misc/build-mod-release.sh
 ```
 
-- mingw-w64 is not installed on the dev machine and there is no sudo. Use
-  Docker (`ubuntu:24.04` + `apt install mingw-w64`), as in building.md.
+- Native builds on the dev machine need glibc 2.43, so they are for local
+  testing only. Distributable binaries come from `misc/build-mod-release.sh`
+  (glibc 2.28, Windows DLLs without MinGW runtime dependencies). mingw-w64 and
+  32-bit libs are not installed locally and there is no sudo, so everything
+  else goes through Docker (docs/modding/building.md).
 - Mod name: working title **`etl8200`** (final name still open). It is set in
   three places that must stay in sync: `MODNAME`/`MODURL` in `CMakeLists.txt`,
   the defaults in `easybuild.sh` (`MODNAME=${MODNAME:-etl8200}`), and
@@ -84,7 +86,8 @@ cmake -S . -B build-win-x64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/Toolchain-cros
   (docs/modding/running-and-testing.md). Baseline: the Linux Debug build with
   GCC 15 has 3 pre-existing upstream warnings (`cg_info.c` unused
   `color_button_hover`, `cg_hud_editor.c` unused `hudEditorCompDropdown`,
-  bundled `sqlite3.c`). The MinGW builds have none.
+  bundled `sqlite3.c`). In `misc/build-mod-release.sh`: lnx64, win64 and win32
+  have 0 warnings, lnx32 has 4 linker warnings (`DT_TEXTREL`, bundled SQLite).
 
 ## Code style
 
