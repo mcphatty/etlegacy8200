@@ -2723,6 +2723,7 @@ void CG_DrawActiveFrame(int serverTime, qboolean demoPlayback)
 
 			// particles
 			CG_AddParticles();
+			CG_ChristmasFrame();   // etl8200
 
 			if (cg_drawSpawnpoints.integer
 			    && (cgs.gamestate == GS_WARMUP || cgs.gamestate == GS_WARMUP_COUNTDOWN || cgs.sv_cheats))

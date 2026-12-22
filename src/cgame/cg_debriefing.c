@@ -1714,7 +1714,11 @@ void CG_Debriefing_Startup(void)
 
 	if (Q_atoi(buf) != -1)
 	{
-		if (Q_atoi(buf))
+		if (cgs.christmasVibe)   // etl8200
+		{
+			trap_S_StartLocalSound(trap_S_RegisterSound("sound/etl8200/jingle_win.wav", qfalse), CHAN_LOCAL_SOUND);
+		}
+		else if (Q_atoi(buf))
 		{
 			trap_S_StartLocalSound(trap_S_RegisterSound("sound/music/allies_win.wav", qfalse), CHAN_LOCAL_SOUND);
 		}

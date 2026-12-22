@@ -878,8 +878,10 @@ void CG_AddParticleToScene(cparticle_t *p, vec3_t org, float alpha)
 		if (p->type == P_DLIGHT_ANIM)
 		{
 			// fixme: support arbitrary color
+			qboolean green = !Q_stricmp(shaderAnims[p->shaderAnim].names, "explode1green");   // etl8200
+
 			trap_R_AddLightToScene(org, 320,        //%	1.5 * (width > height ? width : height),
-			                       1.25f * (1.0f - ratio), 1.0f, 0.95f, 0.85f, 0, 0);
+			                       1.25f * (1.0f - ratio), green ? 0.35f : 1.0f, 0.95f, green ? 0.35f : 0.85f, 0, 0);
 		}
 
 		// if we are "inside" this sprite, don't draw

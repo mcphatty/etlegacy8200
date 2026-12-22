@@ -649,6 +649,7 @@ void CG_ParseWolfinfo(void)
 
 		Pri("^1FIGHT!\n");
 		CPri(CG_TranslateString("^1FIGHT!\n"));
+		CG_ChristmasRoundStart();   // etl8200
 	}
 
 	if (!cgs.localServer)

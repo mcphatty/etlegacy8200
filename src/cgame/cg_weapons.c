@@ -2359,7 +2359,7 @@ void CG_AddPlayerWeapon(refEntity_t *parent, playerState_t *ps, centity_t *cent)
 					VectorMA(barrel.origin, 0.15, right, barrel.origin);
 					VectorMA(barrel.origin, 0.3, up, barrel.origin);
 				}
-				barrel.hModel = weapon->missileModel;
+				barrel.hModel = CG_ChristmasMuzzleModel(weaponNum, weapon->missileModel);   // etl8200
 				CG_PositionEntityOnTag(&barrel, &barrel, "tag_prj", 0, NULL);
 				CG_AddWeaponWithPowerups(&barrel, cent->currentState.powerups, ps, cent);
 			}
@@ -5587,6 +5587,7 @@ void CG_MissileHitWall(int weapon, int missileEffect, vec3_t origin, vec3_t dir,
 	{
 		CG_AddImpactParticles(cg_weapons[weapon].impactParticle, missileEffect, origin, dir, soundSurfaceIndex, sourceEnt);
 	}
+	CG_ChristmasExplosion(weapon, origin);   // etl8200
 
 	// no mark found for given surface, force using default one if exist
 	if (!mark)

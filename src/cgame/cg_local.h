@@ -2905,8 +2905,17 @@ void CG_UpdateWeather(void);
 void CG_AddAtmosphericEffects(void);
 
 // cg_christmas.c
-void CG_RegisterChristmasModels(void);
+void CG_RegisterChristmasMedia(void);
 void CG_SetChristmasVibe(qboolean enable);
+void CG_ChristmasFrame(void);
+void CG_ChristmasRoundStart(void);
+void CG_ChristmasExplosion(int weapon, const vec3_t origin);
+void CG_ChristmasMissile(const centity_t *cent, refEntity_t *ent);
+qhandle_t CG_ChristmasMuzzleModel(int weapon, qhandle_t stock);
+void CG_AddChristmasTree(const centity_t *flag, refEntity_t *ent);
+void CG_ChristmasFlagSound(const centity_t *flag);
+void CG_AddCabinetLights(const refEntity_t *cabinet);
+void CG_AddCommandPostLights(const centity_t *cent, const refEntity_t *ent);
 
 // cg_character.c
 qboolean CG_RegisterCharacter(const char *characterFile, bg_character_t *character);

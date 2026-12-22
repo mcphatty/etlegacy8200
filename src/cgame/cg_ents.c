@@ -564,6 +564,7 @@ static void CG_General(centity_t *cent)
 
 	// add to refresh list
 	trap_R_AddRefEntityToScene(&ent);
+	CG_AddCommandPostLights(cent, &ent);   // etl8200
 
 	Com_Memcpy(&cent->refEnt, &ent, sizeof(refEntity_t));
 }
@@ -1528,6 +1529,7 @@ static void CG_Missile(centity_t *cent)
 	{
 		RotateAroundDirection(ent.axis, s1->time);
 	}
+	CG_ChristmasMissile(cent, &ent);   // etl8200
 
 	// Added this since it may be a propExlosion
 	if (ent.hModel)
@@ -1610,6 +1612,7 @@ static void CG_Trap(centity_t *cent)
 	if ((traplf->animationNumber != cs->frame) || !traplf->animation)
 	{
 		CG_TrapSetAnim(cent, traplf, cs->frame);
+		CG_ChristmasFlagSound(cent);   // etl8200
 	}
 
 	CG_RunLerpFrame(cent, NULL, traplf, 0, 1);    // use existing lerp code rather than re-writing
@@ -1626,6 +1629,7 @@ static void CG_Trap(centity_t *cent)
 	AnglesToAxis(cent->lerpAngles, ent.axis);
 
 	trap_R_AddRefEntityToScene(&ent);
+	CG_AddChristmasTree(cent, &ent);   // etl8200
 
 	Com_Memcpy(&cent->refEnt, &ent, sizeof(refEntity_t));
 }
@@ -2445,6 +2449,7 @@ void CG_Cabinet(centity_t *cent, cabinetType_t type)
 	}
 
 	trap_R_AddRefEntityToScene(&cabinet);
+	CG_AddCabinetLights(&cabinet);   // etl8200
 }
 
 /**
